@@ -2,9 +2,10 @@ name: Check internship listings
 
 on:
   schedule:
-    # Every 15 minutes, offset from the top of the hour, when GitHub is busiest
-    # and scheduled runs are most often delayed or skipped. Times are UTC.
-    - cron: "7,22,37,52 * * * *"
+    # Every 15 minutes, avoiding the top of the hour, when GitHub is busiest and
+    # scheduled runs are most often delayed or skipped. Simplify updates the
+    # feed around :02 and :32, so :10 and :40 catch it soon after. Times are UTC.
+    - cron: "10,25,40,55 * * * *"
   workflow_dispatch: # adds a "Run workflow" button on the Actions tab
 
 permissions:

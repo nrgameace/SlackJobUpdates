@@ -44,6 +44,15 @@ def test_posts_new_matching_listings_and_marks_feed_seen(state_path, posted):
     assert load_seen_ids(state_path) == {"old", "new", "quant", "fall"}
 
 
+def test_us_only_skips_foreign_listing_but_marks_it_seen(state_path, posted):
+    save_seen_ids(state_path, set())
+    us_only = ListingFilter(categories=("Software",), terms=("Summer 2027",), us_only=True)
+    feed = [make_listing(id="bath", locations=["Bath, UK"]), make_listing(id="atlanta", locations=["Atlanta, GA"])]
+    assert check_listings.process_listings(feed, state_path, WEBHOOK, us_only, 25) == 0
+    assert posted["ids"] == ["atlanta"]
+    assert load_seen_ids(state_path) == {"bath", "atlanta"}
+
+
 def test_no_new_listings_posts_nothing(state_path, posted):
     save_seen_ids(state_path, {"a"})
     assert check_listings.process_listings([make_listing(id="a")], state_path, WEBHOOK, SOFTWARE_ONLY, 25) == 0

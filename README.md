@@ -68,6 +68,8 @@ curl -s https://raw.githubusercontent.com/SimplifyJobs/Summer2027-Internships/de
 
 **Terms:** `TERMS = ["Summer 2027"]` skips listings for other terms (Fall 2026, Winter 2027, "N/A", and so on). Use `TERMS = []` to post all of them.
 
+**US only:** `US_ONLY = True` skips listings with no US location, such as "Bath, UK", "Toronto, ON, Canada" or "Remote in Canada". A listing with both a US and a foreign location (for example Toronto and New York) is still posted. The rules for recognizing US locations (state codes like "Atlanta, GA", state names, "NYC", "SF", "Remote in USA") are in [`job_bot/locations.py`](job_bot/locations.py). Use `US_ONLY = False` to post listings anywhere.
+
 **Changing a filter never posts the backlog.** The bot records every listing in the feed as seen, including ones your filters skipped, so if you add a category later you only get listings posted after that.
 
 **Posts per run:** Slack takes about one message per second, so a run posts at most `MAX_POSTS_PER_RUN` (25) listings, one per second, and leaves the rest for the next run.
@@ -78,14 +80,16 @@ Edit the `cron` line in [`.github/workflows/check_listings.yml`](.github/workflo
 
 | Schedule | `cron` |
 | --- | --- |
-| Every 15 minutes (default) | `"7,22,37,52 * * * *"` |
-| Every 30 minutes | `"7,37 * * * *"` |
-| Every hour | `"7 * * * *"` |
+| Every 15 minutes (default) | `"10,25,40,55 * * * *"` |
+| Every 30 minutes | `"10,40 * * * *"` |
+| Every hour | `"10 * * * *"` |
 | Every 5 minutes (GitHub's minimum) | `"*/5 * * * *"` |
 
 Some things to know about GitHub's scheduler:
 
 - Runs can start several minutes late when GitHub is busy, and the start of the hour is the busiest. That's why the default avoids minute 0.
+- Simplify updates `listings.json` about every 30 minutes, around :02 and :32 past the hour, so the :10 and :40 runs pick up new listings within about 10 minutes. Checking more often than every 15 minutes rarely finds anything sooner.
+- If scheduled runs never start (only manual runs show up on the Actions tab), push any change to the workflow file, such as editing the `cron` line. That makes GitHub register the schedule again.
 - Actions minutes are free and unlimited for **public** repos. A private repo checking every 15 minutes would use about 2,900 minutes a month, more than the 2,000 included with GitHub Free.
 - GitHub turns off scheduled workflows in a public repo after 60 days without activity. The bot's own commits normally count as activity, but if the list goes quiet for two months, re-enable the workflow from the Actions tab.
 
@@ -103,6 +107,7 @@ GitHub emails you when a run fails, so you'll hear about a problem like an expir
 check_listings.py         # settings + main flow (start here)
 job_bot/
   listings.py             # download the feed, filter, find new listings
+  locations.py            # is a location in the US?
   slack.py                # format and send Slack messages
   state.py                # read/write seen_ids.json
   http_client.py          # small standard-library HTTP helpers

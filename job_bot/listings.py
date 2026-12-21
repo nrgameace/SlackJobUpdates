@@ -3,6 +3,7 @@
 from dataclasses import dataclass
 
 from job_bot.http_client import get_json
+from job_bot.locations import has_us_location
 
 
 class ListingsFetchError(Exception):
@@ -15,12 +16,14 @@ class ListingFilter:
 
     categories: tuple[str, ...]
     terms: tuple[str, ...]
+    us_only: bool = False
 
     def matches(self, listing: dict) -> bool:
-        """True if the listing is open and in an allowed category and term."""
+        """True if the listing is open and in an allowed category, term and location."""
         in_category = allows_any(self.categories, [listing.get("category")])
         in_term = allows_any(self.terms, listing.get("terms", []))
-        return is_open(listing) and in_category and in_term
+        in_location = not self.us_only or has_us_location(listing)
+        return is_open(listing) and in_category and in_term and in_location
 
 
 def allows_any(allowed: tuple[str, ...], values: list) -> bool:

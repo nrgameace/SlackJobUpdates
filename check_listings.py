@@ -40,6 +40,10 @@ CATEGORIES = [
 # posts every term (Fall 2026, Winter 2027, "N/A", ...).
 TERMS = ["Summer 2027"]
 
+# True: only post listings with at least one US location (a listing in both
+# Toronto and New York still counts). False: post listings anywhere.
+US_ONLY = True
+
 # Slack takes about one message per second, so each run posts at most this many.
 # Anything left over is posted on the next run.
 MAX_POSTS_PER_RUN = 25
@@ -61,7 +65,7 @@ def main() -> int:
     except ListingsFetchError as error:
         print(error, file=sys.stderr)
         return 1
-    listing_filter = ListingFilter(tuple(CATEGORIES), tuple(TERMS))
+    listing_filter = ListingFilter(tuple(CATEGORIES), tuple(TERMS), US_ONLY)
     return process_listings(listings, STATE_FILE, webhook_url, listing_filter, MAX_POSTS_PER_RUN)
 
 

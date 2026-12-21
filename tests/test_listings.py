@@ -63,6 +63,20 @@ def test_filter_rejects_listing_without_terms_when_terms_required():
     assert ListingFilter(categories=(), terms=("Summer 2027",)).matches(listing) is False
 
 
+def test_filter_us_only_rejects_foreign_listing():
+    listing_filter = ListingFilter(categories=(), terms=(), us_only=True)
+    assert listing_filter.matches(make_listing(locations=["Bath, UK"])) is False
+
+
+def test_filter_us_only_allows_us_listing():
+    listing_filter = ListingFilter(categories=(), terms=(), us_only=True)
+    assert listing_filter.matches(make_listing(locations=["Atlanta, GA"])) is True
+
+
+def test_filter_without_us_only_allows_foreign_listing():
+    assert ALLOW_ALL.matches(make_listing(locations=["Bath, UK"])) is True
+
+
 def test_filter_rejects_closed_listing_even_when_unrestricted():
     assert ALLOW_ALL.matches(make_listing(active=False)) is False
 

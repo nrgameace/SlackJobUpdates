@@ -6,6 +6,7 @@ def make_listing(**overrides) -> dict:
         "url": "https://example.com/apply",
         "category": "Software",
         "terms": ["Summer 2027"],
+        "locations": ["New York, NY"],
         "active": True,
         "is_visible": True,
         "date_posted": 100,
