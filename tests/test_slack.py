@@ -3,7 +3,7 @@ import urllib.error
 import pytest
 
 from job_bot import slack
-from job_bot.slack import SlackPostError, escape_slack_text, format_listing_message, post_listings, post_message
+from job_bot.slack import SlackPostError, escape_slack_text, format_job_link, format_listing_message, format_locations, post_listings, post_message
 from tests.factories import make_listing
 
 
@@ -19,18 +19,50 @@ def test_escape_leaves_plain_text_alone():
     assert escape_slack_text("Jane Street — Quant Intern") == "Jane Street — Quant Intern"
 
 
-def test_format_listing_message_matches_requested_layout():
-    listing = make_listing(company_name="Acme", title="SWE Intern", url="https://example.com/apply")
-    assert format_listing_message(listing) == "*New posting:* Acme — SWE Intern\nhttps://example.com/apply"
+def test_format_listing_message_uses_company_role_location_link_lines():
+    listing = make_listing(company_name="Acme", title="SWE Intern", locations=["New York, NY"], url="https://example.com/apply")
+    assert format_listing_message(listing) == "*Acme*\nSWE Intern\nNew York, NY\n<https://example.com/apply|Apply here>"
 
 
 def test_format_listing_message_escapes_fields():
-    listing = make_listing(company_name="AT&T", title="Intern <Remote>", url="https://x.com/?a=1&b=2")
-    assert format_listing_message(listing) == "*New posting:* AT&amp;T — Intern &lt;Remote&gt;\nhttps://x.com/?a=1&amp;b=2"
+    listing = make_listing(company_name="AT&T", title="Intern <Remote>", locations=["R&D Park, CA"], url="https://x.com/?a=1&b=2")
+    assert format_listing_message(listing) == "*AT&amp;T*\nIntern &lt;Remote&gt;\nR&amp;D Park, CA\n<https://x.com/?a=1&amp;b=2|Apply here>"
 
 
 def test_format_listing_message_handles_missing_or_null_fields():
-    assert format_listing_message({"id": "x", "title": None}) == "*New posting:* Unknown company — Untitled role\n"
+    expected = "*Unknown company*\nUntitled role\nLocation not listed\nNo application link"
+    assert format_listing_message({"id": "x", "title": None, "locations": None}) == expected
+
+
+def test_format_locations_joins_several():
+    assert format_locations(["Boston, MA", "Pittsburgh, PA"]) == "Boston, MA · Pittsburgh, PA"
+
+
+def test_format_locations_shows_up_to_limit_then_counts_rest():
+    locations = ["Austin, TX", "Boston, MA", "Chicago, IL", "Denver, CO", "Miami, FL"]
+    assert format_locations(locations) == "Austin, TX · Boston, MA · Chicago, IL + 2 more"
+
+
+def test_format_locations_exactly_at_limit_has_no_more_suffix():
+    assert format_locations(["Austin, TX", "Boston, MA", "Chicago, IL"]) == "Austin, TX · Boston, MA · Chicago, IL"
+
+
+@pytest.mark.parametrize("locations", [[], ["", "  "], [None, 42]])
+def test_format_locations_without_usable_values(locations):
+    assert format_locations(locations) == "Location not listed"
+
+
+def test_format_job_link_makes_clickable_link():
+    assert format_job_link("https://example.com/apply") == "<https://example.com/apply|Apply here>"
+
+
+def test_format_job_link_encodes_characters_that_break_slack_links():
+    assert format_job_link("https://x.com/a|b>c") == "<https://x.com/a%7Cb&gt;c|Apply here>"
+
+
+@pytest.mark.parametrize("url", [None, "", "   "])
+def test_format_job_link_without_url(url):
+    assert format_job_link(url) == "No application link"
 
 
 @pytest.fixture

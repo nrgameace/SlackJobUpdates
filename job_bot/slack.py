@@ -12,6 +12,9 @@ SLACK_ESCAPES = {"&": "&amp;", "<": "&lt;", ">": "&gt;"}
 # Incoming webhooks accept about one message per second.
 SECONDS_BETWEEN_POSTS = 1.0
 
+# Some listings have dozens of locations; show this many, then "+ N more".
+MAX_LOCATIONS_SHOWN = 3
+
 
 class SlackPostError(Exception):
     """Slack rejected a message or could not be reached."""
@@ -25,11 +28,29 @@ def escape_slack_text(text: str) -> str:
 
 
 def format_listing_message(listing: dict) -> str:
-    """The Slack message text for one listing."""
+    """The Slack message for one listing: company (bold), role, location and job link, one per line."""
     company = escape_slack_text(listing.get("company_name") or "Unknown company")
     title = escape_slack_text(listing.get("title") or "Untitled role")
-    url = escape_slack_text(listing.get("url") or "")
-    return f"*New posting:* {company} — {title}\n{url}"
+    location = format_locations(listing.get("locations") or [])
+    return f"*{company}*\n{title}\n{location}\n{format_job_link(listing.get('url'))}"
+
+
+def format_locations(locations: list) -> str:
+    """The first few locations separated by dots, plus how many more there are."""
+    names = [escape_slack_text(location.strip()) for location in locations if isinstance(location, str) and location.strip()]
+    if not names:
+        return "Location not listed"
+    shown = " · ".join(names[:MAX_LOCATIONS_SHOWN])
+    hidden_count = len(names) - MAX_LOCATIONS_SHOWN
+    return f"{shown} + {hidden_count} more" if hidden_count > 0 else shown
+
+
+def format_job_link(url: str | None) -> str:
+    """A clickable "Apply here" link. A "|" in the URL would end Slack's link early, so it's percent-encoded."""
+    if not url or not url.strip():
+        return "No application link"
+    safe_url = escape_slack_text(url.strip()).replace("|", "%7C")
+    return f"<{safe_url}|Apply here>"
 
 
 def post_message(webhook_url: str, text: str) -> None:
