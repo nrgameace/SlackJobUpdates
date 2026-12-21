@@ -3,7 +3,7 @@ import urllib.error
 import pytest
 
 from job_bot import slack
-from job_bot.slack import SlackPostError, escape_slack_text, format_job_link, format_listing_message, format_locations, post_listings, post_message
+from job_bot.slack import SlackPostError, escape_slack_text, format_category, format_job_link, format_listing_message, format_locations, post_listings, post_message
 from tests.factories import make_listing
 
 
@@ -19,19 +19,47 @@ def test_escape_leaves_plain_text_alone():
     assert escape_slack_text("Jane Street — Quant Intern") == "Jane Street — Quant Intern"
 
 
-def test_format_listing_message_uses_company_role_location_link_lines():
-    listing = make_listing(company_name="Acme", title="SWE Intern", locations=["New York, NY"], url="https://example.com/apply")
-    assert format_listing_message(listing) == "*Acme*\nSWE Intern\nNew York, NY\n<https://example.com/apply|Apply here>"
+def test_format_listing_message_uses_company_role_category_location_link_lines():
+    listing = make_listing(company_name="Acme", title="SWE Intern", category="Software", locations=["New York, NY"], url="https://example.com/apply")
+    expected = "*Acme*\nSWE Intern\n💻 Software Engineering\nNew York, NY\n<https://example.com/apply|Apply here>"
+    assert format_listing_message(listing) == expected
 
 
 def test_format_listing_message_escapes_fields():
-    listing = make_listing(company_name="AT&T", title="Intern <Remote>", locations=["R&D Park, CA"], url="https://x.com/?a=1&b=2")
-    assert format_listing_message(listing) == "*AT&amp;T*\nIntern &lt;Remote&gt;\nR&amp;D Park, CA\n<https://x.com/?a=1&amp;b=2|Apply here>"
+    listing = make_listing(company_name="AT&T", title="Intern <Remote>", category="R&D", locations=["R&D Park, CA"], url="https://x.com/?a=1&b=2")
+    expected = "*AT&amp;T*\nIntern &lt;Remote&gt;\nR&amp;D\nR&amp;D Park, CA\n<https://x.com/?a=1&amp;b=2|Apply here>"
+    assert format_listing_message(listing) == expected
 
 
 def test_format_listing_message_handles_missing_or_null_fields():
-    expected = "*Unknown company*\nUntitled role\nLocation not listed\nNo application link"
-    assert format_listing_message({"id": "x", "title": None, "locations": None}) == expected
+    expected = "*Unknown company*\nUntitled role\nCategory not listed\nLocation not listed\nNo application link"
+    assert format_listing_message({"id": "x", "title": None, "category": None, "locations": None}) == expected
+
+
+@pytest.mark.parametrize(
+    ("category", "label"),
+    [
+        ("Software", "💻 Software Engineering"),
+        ("Software Engineering", "💻 Software Engineering"),
+        ("AI/ML/Data", "🤖 Data Science, AI &amp; Machine Learning"),
+        ("Data Science, AI & Machine Learning", "🤖 Data Science, AI &amp; Machine Learning"),
+        ("Quant", "📈 Quantitative Finance"),
+        ("Hardware", "🔧 Hardware Engineering"),
+        ("Product", "📱 Product Management"),
+        ("Product Management", "📱 Product Management"),
+    ],
+)
+def test_format_category_uses_simplify_readme_names(category, label):
+    assert format_category(category) == label
+
+
+def test_format_category_shows_unknown_category_as_is():
+    assert format_category("Other") == "Other"
+
+
+@pytest.mark.parametrize("category", [None, "", "   "])
+def test_format_category_without_value(category):
+    assert format_category(category) == "Category not listed"
 
 
 def test_format_locations_joins_several():

@@ -4,10 +4,11 @@ A GitHub Actions bot that watches [SimplifyJobs/Summer2027-Internships](https://
 
 > **Acme**
 > Software Engineer Intern
+> 💻 Software Engineering
 > New York, NY · Boston, MA
 > [Apply here](https://jobs.example.com/apply)
 
-Listings with more than three locations show the first three plus "+ N more". To change the layout, edit `format_listing_message` in [`job_bot/slack.py`](job_bot/slack.py).
+The category line uses the section names and emoji from Simplify's README (💻 Software Engineering, 🤖 Data Science, AI & Machine Learning, 📈 Quantitative Finance, 🔧 Hardware Engineering, 📱 Product Management). Listings with more than three locations show the first three plus "+ N more". To change the layout, edit `format_listing_message` and `CATEGORY_LABELS` in [`job_bot/slack.py`](job_bot/slack.py).
 
 Every 15 minutes the workflow downloads Simplify's [`listings.json`](https://raw.githubusercontent.com/SimplifyJobs/Summer2027-Internships/dev/.github/scripts/listings.json), keeps the listings that are active, visible and match your filters, and posts any it hasn't posted before. The ids it has handled are saved in `seen_ids.json`, which the workflow commits back to the repo so the next run remembers them. There's no database and no server, just the script, that file, and GitHub Actions.
 

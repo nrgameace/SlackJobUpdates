@@ -15,6 +15,19 @@ SECONDS_BETWEEN_POSTS = 1.0
 # Some listings have dozens of locations; show this many, then "+ N more".
 MAX_LOCATIONS_SHOWN = 3
 
+# How each listings.json category is shown, using the section names and emoji
+# from Simplify's README. Categories not listed here are shown as they are.
+CATEGORY_LABELS = {
+    "Software": "💻 Software Engineering",
+    "Software Engineering": "💻 Software Engineering",
+    "AI/ML/Data": "🤖 Data Science, AI & Machine Learning",
+    "Data Science, AI & Machine Learning": "🤖 Data Science, AI & Machine Learning",
+    "Quant": "📈 Quantitative Finance",
+    "Hardware": "🔧 Hardware Engineering",
+    "Product": "📱 Product Management",
+    "Product Management": "📱 Product Management",
+}
+
 
 class SlackPostError(Exception):
     """Slack rejected a message or could not be reached."""
@@ -28,11 +41,20 @@ def escape_slack_text(text: str) -> str:
 
 
 def format_listing_message(listing: dict) -> str:
-    """The Slack message for one listing: company (bold), role, location and job link, one per line."""
+    """The Slack message for one listing: company (bold), role, category, location and job link, one per line."""
     company = escape_slack_text(listing.get("company_name") or "Unknown company")
     title = escape_slack_text(listing.get("title") or "Untitled role")
+    category = format_category(listing.get("category"))
     location = format_locations(listing.get("locations") or [])
-    return f"*{company}*\n{title}\n{location}\n{format_job_link(listing.get('url'))}"
+    return f"*{company}*\n{title}\n{category}\n{location}\n{format_job_link(listing.get('url'))}"
+
+
+def format_category(category: str | None) -> str:
+    """The README-style name for a category, such as "💻 Software Engineering"."""
+    if not category or not category.strip():
+        return "Category not listed"
+    category = category.strip()
+    return escape_slack_text(CATEGORY_LABELS.get(category, category))
 
 
 def format_locations(locations: list) -> str:
