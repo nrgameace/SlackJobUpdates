@@ -1,0 +1,47 @@
+name: Check internship listings
+
+on:
+  schedule:
+    # Every 15 minutes, offset from the top of the hour, when GitHub is busiest
+    # and scheduled runs are most often delayed or skipped. Times are UTC.
+    - cron: "7,22,37,52 * * * *"
+  workflow_dispatch: # adds a "Run workflow" button on the Actions tab
+
+permissions:
+  contents: write # lets the job push seen_ids.json back to the repo
+
+concurrency:
+  group: check-listings # never let two runs post or push at the same time
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+
+      - name: Post new listings to Slack
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+        run: python check_listings.py
+
+      # Runs even if the step above failed, so listings posted before a
+      # failure are still recorded and never posted twice.
+      - name: Save seen_ids.json
+        if: ${{ !cancelled() }}
+        run: |
+          if [ -z "$(git status --porcelain -- seen_ids.json)" ]; then
+            echo "seen_ids.json unchanged; nothing to commit."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add seen_ids.json
+          git commit -m "Update seen listings"
+          git pull --rebase
+          git push
