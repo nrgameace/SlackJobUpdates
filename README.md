@@ -100,7 +100,7 @@ Some things to know about GitHub's scheduler:
 
 ## How it handles failures
 
-- **Can't download the feed:** the script logs the error and exits with a failure, and `seen_ids.json` isn't touched. The next run tries again.
+- **Can't download the feed:** temporary errors (a server error such as 503, rate limiting, or a network problem) are retried three times, after 5, 15 and 30 seconds. If it still fails, the script logs the error and exits with a failure, and `seen_ids.json` isn't touched. The next run tries again.
 - **Slack rejects a message** (for example because of rate limiting): the script stops posting, saves the ids it already posted, and exits with a failure. The listings that weren't posted go out on the next run.
 - **Two runs overlapping:** the workflow's `concurrency` setting queues the second run until the first finishes.
 
